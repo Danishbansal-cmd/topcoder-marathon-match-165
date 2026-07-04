@@ -85,7 +85,7 @@ public class Battleships {
     if (P >= 0.7) {
       B = 0;
     } else if (P >= 0.4) {
-      B = Math.min(5, N);
+      B = Math.min(4, N);
     } else if (P >= 0.2) {
       B = Math.min(4, N);
     } else {
@@ -502,6 +502,7 @@ public class Battleships {
       // If a cell is marked as 'Hit' but has no adjacent cells that are 'Unseen' (where the rest
       // of a ship could hide) or 'Hit' (part of the same unsunk ship), then it must be an isolated,
       // fully sunk ship. We clean it up by marking it as 'Killed'.
+      // worked only for length of ships that are of 1
       for (int r = 0; r < N; r++) {
         for (int c = 0; c < N; c++) {
           if (userGrid[r][c] == Hit) {
@@ -662,6 +663,10 @@ public class Battleships {
       }
     }
 
+    /* if the weights are still 0, after going through all the scans 
+     we haven't hit the right spot yet. 
+     In this case, we should just fire at a random Unseen cell.
+    */
     if (isAllZero(weights)) {
       for (int len = 1; len <= L; len++) {
         int shipCount = shipLengths[len];
@@ -786,46 +791,56 @@ public class Battleships {
     int unscannedUnseenCells = 0;
     boolean[][] inScannedBlock = new boolean[N][N];
 
-    for (Block b : blocks) {
-      if (b.scanned) {
-        int totalCount = 0;
-        for (Scan scan : scansList) {
-          if (scan.r1 == b.r1 && scan.c1 == b.c1 && scan.r2 == b.r2 && scan.c2 == b.c2) {
-            totalCount = scan.totalCount;
-            break;
+    if (blocks.isEmpty()) {
+      for (int r = 0; r < N; r++) {
+        for (int c = 0; c < N; c++) {
+          if (userGrid[r][c] == Unseen) {
+            unscannedUnseenCells++;
           }
         }
-
-        int knownShips = 0;
-        int unseen = 0;
-        for (int r = b.r1; r <= b.r2; r++) {
-          for (int c = b.c1; c <= b.c2; c++) {
-            inScannedBlock[r][c] = true;
-            if (userGrid[r][c] == Hit || userGrid[r][c] == Killed) {
-              knownShips++;
-            } else if (userGrid[r][c] == Unseen) {
-              unseen++;
+      }
+    } else {
+      for (Block b : blocks) {
+        if (b.scanned) {
+          int totalCount = 0;
+          for (Scan scan : scansList) {
+            if (scan.r1 == b.r1 && scan.c1 == b.c1 && scan.r2 == b.r2 && scan.c2 == b.c2) {
+              totalCount = scan.totalCount;
+              break;
             }
           }
-        }
-        int rem = Math.max(0, totalCount - knownShips);
-        scannedRemainingShips += rem;
 
-        double density = 0.0;
-        if (unseen > 0) {
-          density = (double) rem / unseen;
-        }
-
-        for (int r = b.r1; r <= b.r2; r++) {
-          for (int c = b.c1; c <= b.c2; c++) {
-            mult[r][c] = density;
+          int knownShips = 0;
+          int unseen = 0;
+          for (int r = b.r1; r <= b.r2; r++) {
+            for (int c = b.c1; c <= b.c2; c++) {
+              inScannedBlock[r][c] = true;
+              if (userGrid[r][c] == Hit || userGrid[r][c] == Killed) {
+                knownShips++;
+              } else if (userGrid[r][c] == Unseen) {
+                unseen++;
+              }
+            }
           }
-        }
-      } else {
-        for (int r = b.r1; r <= b.r2; r++) {
-          for (int c = b.c1; c <= b.c2; c++) {
-            if (userGrid[r][c] == Unseen) {
-              unscannedUnseenCells++;
+          int rem = Math.max(0, totalCount - knownShips);
+          scannedRemainingShips += rem;
+
+          double density = 0.0;
+          if (unseen > 0) {
+            density = (double) rem / unseen;
+          }
+
+          for (int r = b.r1; r <= b.r2; r++) {
+            for (int c = b.c1; c <= b.c2; c++) {
+              mult[r][c] = density;
+            }
+          }
+        } else {
+          for (int r = b.r1; r <= b.r2; r++) {
+            for (int c = b.c1; c <= b.c2; c++) {
+              if (userGrid[r][c] == Unseen) {
+                unscannedUnseenCells++;
+              }
             }
           }
         }
